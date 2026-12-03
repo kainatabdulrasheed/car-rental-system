@@ -1,0 +1,35 @@
+{% extends 'rental/base.html' %}
+
+{% block title %}Cars | DriveEasy{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Our Cars</h2>
+
+<div class="row g-3">
+    {% for car in cars %}
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">{{ car.make }} {{ car.model }}</h5>
+                <p class="text-muted mb-1">{{ car.plate_no }}</p>
+                <p class="fw-bold">Rs {{ car.daily_rate|floatformat:0 }} / day</p>
+                {% if car.status == 'available' %}
+                    <span class="badge bg-success">Available</span>
+                {% else %}
+                    <span class="badge bg-danger">Rented</span>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-white border-0">
+                {% if car.status == 'available' %}
+                    <a href="#" class="btn btn-dark w-100">Book now</a>
+                {% else %}
+                    <button class="btn btn-secondary w-100" disabled>Unavailable</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p>No cars added yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}
