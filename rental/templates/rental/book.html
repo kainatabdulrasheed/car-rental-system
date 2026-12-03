@@ -1,0 +1,61 @@
+{% extends 'rental/base.html' %}
+{% block title %}Book {{ car }} | DriveEasy{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h4 class="mb-1">Book {{ car.make }} {{ car.model }}</h4>
+        <p class="text-muted mb-4">Rs {{ car.daily_rate|floatformat:0 }} per day</p>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label">Full name</label>
+            <input type="text" name="name" class="form-control"
+                   value="{{ form.name }}" placeholder="Ali Khan" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" class="form-control"
+                   value="{{ form.phone }}" placeholder="03001234567"
+                   pattern="03[0-9]{9}" maxlength="11" inputmode="numeric"
+                   title="11 digit number, 03 se shuru (e.g. 03001234567)" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control"
+                   value="{{ form.email }}" placeholder="ali@example.com" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Driving license no.</label>
+            <input type="text" name="license_no" class="form-control"
+                   value="{{ form.license_no }}" placeholder="e.g. KHI-123456"
+                   minlength="5" maxlength="30" required>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6">
+              <label class="form-label">Start date</label>
+              <input type="date" name="start_date" class="form-control"
+                     value="{{ form.start_date }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">End date</label>
+              <input type="date" name="end_date" class="form-control"
+                     value="{{ form.end_date }}" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-dark w-100">Continue</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
