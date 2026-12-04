@@ -1,10 +1,12 @@
 from django.shortcuts import render
 from .models import Car
-from datetime import datetime
+from datetime import datetime, date
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Car
+from .models import Car, Customer, Booking, Payment
 import re
+from decimal import Decimal
+from django.db import transaction, IntegrityError
 
 def car_list(request):
     cars = Car.objects.all()
@@ -56,3 +58,68 @@ def book_car(request, car_id):
         })
 
     return render(request, 'rental/book.html', {'car': car})
+
+def confirm_booking(request):
+    if request.method != 'POST':
+        return redirect('car_list')
+
+    data = request.session.get('booking')
+    if not data:
+        messages.error(request, 'Session expired. Please start again.')
+        return redirect('car_list')
+
+    method = request.POST.get('method')
+    if method not in ('cash', 'card', 'online'):
+        messages.error(request, 'Please select a payment method.')
+        return redirect('car_list')
+
+    try:
+        with transaction.atomic():
+            car = Car.objects.select_for_update().get(id=data['car_id'])
+            if car.status != 'available':
+                raise ValueError('Sorry, this car is no longer available.')
+
+            customer, created = Customer.objects.get_or_create(
+                license_no=data['license_no'],
+                defaults={
+                    'name': data['name'],
+                    'phone': data['phone'],
+                    'email': data['email'],
+                },
+            )
+            if not created and customer.name.strip().lower() != data['name'].lower():
+                raise ValueError('This license number is already registered under a different name.')
+
+            booking = Booking.objects.create(
+                customer=customer,
+                car=car,
+                start_date=date.fromisoformat(data['start']),
+                end_date=date.fromisoformat(data['end']),
+                total_amount=Decimal(data['total']),
+            )
+
+            car.status = 'rented'
+            car.save(update_fields=['status'])
+
+            Payment.objects.create(
+                booking=booking,
+                amount=booking.total_amount,
+                method=method,
+            )
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect('car_list')
+    except IntegrityError:
+        messages.error(request, 'Booking failed. Please check your details and try again.')
+        return redirect('car_list')
+
+    del request.session['booking']
+    return redirect('booking_success', booking_id=booking.id)
+
+
+def booking_success(request, booking_id):
+    booking = get_object_or_404(Booking, id=booking_id)
+    payment = booking.payment_set.first()
+    return render(request, 'rental/booking_success.html', {
+        'booking': booking, 'payment': payment,
+    })

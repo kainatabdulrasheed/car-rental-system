@@ -1,0 +1,25 @@
+{% extends 'rental/base.html' %}
+{% block title %}Booking confirmed | DriveEasy{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h4 class="text-success mb-3">Booking confirmed</h4>
+
+        <table class="table mb-4">
+          <tr><th>Booking ID</th><td>#{{ booking.id }}</td></tr>
+          <tr><th>Customer</th><td>{{ booking.customer.name }}</td></tr>
+          <tr><th>Car</th><td>{{ booking.car }}</td></tr>
+          <tr><th>From</th><td>{{ booking.start_date }}</td></tr>
+          <tr><th>To</th><td>{{ booking.end_date }}</td></tr>
+          <tr><th>Paid</th><td class="fw-bold">Rs {{ payment.amount|floatformat:0 }} ({{ payment.method }})</td></tr>
+        </table>
+
+        <a href="{% url 'car_list' %}" class="btn btn-dark w-100">Back to cars</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

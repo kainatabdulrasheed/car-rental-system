@@ -5,17 +5,36 @@
 <div class="row justify-content-center">
   <div class="col-12 col-md-8 col-lg-5">
     <div class="card shadow-sm">
-      <div class="card-body">
-        <h4>Booking summary</h4>
-        <table class="table mb-3">
+      <div class="card-body p-4">
+        <h4 class="mb-3">Booking summary</h4>
+
+        <table class="table mb-4">
           <tr><th>Car</th><td>{{ car }}</td></tr>
           <tr><th>Customer</th><td>{{ customer.name }}</td></tr>
+          <tr><th>Phone</th><td>{{ customer.phone }}</td></tr>
+          <tr><th>Email</th><td>{{ customer.email }}</td></tr>
+          <tr><th>License no.</th><td>{{ customer.license_no }}</td></tr>
           <tr><th>From</th><td>{{ start }}</td></tr>
           <tr><th>To</th><td>{{ end }}</td></tr>
           <tr><th>Days</th><td>{{ days }}</td></tr>
           <tr><th>Total</th><td class="fw-bold">Rs {{ total|floatformat:0 }}</td></tr>
         </table>
-        <a href="{% url 'car_list' %}" class="btn btn-outline-dark w-100">Back to cars</a>
+
+        <form method="post" action="{% url 'confirm_booking' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Payment method</label>
+            <select name="method" class="form-select" required>
+              <option value="">Select</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="online">Online</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-dark w-100 mb-2">Pay and confirm</button>
+        </form>
+
+        <a href="{% url 'car_list' %}" class="btn btn-outline-dark w-100">Cancel</a>
       </div>
     </div>
   </div>
