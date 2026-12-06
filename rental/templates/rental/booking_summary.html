@@ -6,14 +6,11 @@
   <div class="col-12 col-md-8 col-lg-5">
     <div class="card shadow-sm">
       <div class="card-body p-4">
-        <h4 class="mb-3">Booking summary</h4>
+        <h4>Booking summary</h4>
 
         <table class="table mb-4">
           <tr><th>Car</th><td>{{ car }}</td></tr>
           <tr><th>Customer</th><td>{{ customer.name }}</td></tr>
-          <tr><th>Phone</th><td>{{ customer.phone }}</td></tr>
-          <tr><th>Email</th><td>{{ customer.email }}</td></tr>
-          <tr><th>License no.</th><td>{{ customer.license_no }}</td></tr>
           <tr><th>From</th><td>{{ start }}</td></tr>
           <tr><th>To</th><td>{{ end }}</td></tr>
           <tr><th>Days</th><td>{{ days }}</td></tr>
@@ -22,6 +19,7 @@
 
         <form method="post" action="{% url 'confirm_booking' %}">
           {% csrf_token %}
+
           <div class="mb-3">
             <label class="form-label">Payment method</label>
             <select name="method" class="form-select" required>
@@ -31,6 +29,13 @@
               <option value="online">Online</option>
             </select>
           </div>
+
+          <div class="mb-4">
+            <label class="form-label">Card number <span class="text-muted">(for card payment)</span></label>
+            <input type="text" name="card_number" class="form-control"
+                   placeholder="4242 4242 4242 4242" maxlength="19" inputmode="numeric">
+          </div>
+
           <button type="submit" class="btn btn-dark w-100 mb-2">Pay and confirm</button>
         </form>
 

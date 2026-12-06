@@ -61,3 +61,16 @@ class Payment(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name='payment_amount_positive'),
         ]
+
+class PaymentCard(models.Model):
+    card_number = models.CharField(max_length=16, unique=True)
+    holder_name = models.CharField(max_length=100)
+    balance = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(balance__gte=0), name='card_balance_non_negative'),
+        ]
+
+    def __str__(self):
+        return f"{self.holder_name} ****{self.card_number[-4:]}"

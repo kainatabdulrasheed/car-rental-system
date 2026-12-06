@@ -3,7 +3,7 @@ from .models import Car
 from datetime import datetime, date
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Car, Customer, Booking, Payment
+from .models import Car, Customer, Booking, Payment, PaymentCard
 import re
 from decimal import Decimal
 from django.db import transaction, IntegrityError
@@ -73,6 +73,11 @@ def confirm_booking(request):
         messages.error(request, 'Please select a payment method.')
         return redirect('car_list')
 
+    card_number = re.sub(r'\s', '', request.POST.get('card_number', ''))
+    if method == 'card' and not re.fullmatch(r'\d{16}', card_number):
+        messages.error(request, 'Enter a valid 16-digit card number.')
+        return redirect('car_list')
+
     try:
         with transaction.atomic():
             car = Car.objects.select_for_update().get(id=data['car_id'])
@@ -101,6 +106,13 @@ def confirm_booking(request):
             car.status = 'rented'
             car.save(update_fields=['status'])
 
+            if method == 'card':
+                card = PaymentCard.objects.select_for_update().filter(card_number=card_number).first()
+                if card is None:
+                    raise ValueError('Payment declined: card not found.')
+                card.balance -= booking.total_amount
+                card.save(update_fields=['balance'])
+
             Payment.objects.create(
                 booking=booking,
                 amount=booking.total_amount,
@@ -109,13 +121,15 @@ def confirm_booking(request):
     except ValueError as e:
         messages.error(request, str(e))
         return redirect('car_list')
-    except IntegrityError:
-        messages.error(request, 'Booking failed. Please check your details and try again.')
+    except IntegrityError as e:
+        if 'card_balance_non_negative' in str(e):
+            messages.error(request, 'Payment failed: insufficient card balance. Nothing was saved. Please try again.')
+        else:
+            messages.error(request, 'Something went wrong. Please try again.')
         return redirect('car_list')
 
     del request.session['booking']
     return redirect('booking_success', booking_id=booking.id)
-
 
 def booking_success(request, booking_id):
     booking = get_object_or_404(Booking, id=booking_id)
