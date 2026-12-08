@@ -1,0 +1,43 @@
+{% extends 'rental/base.html' %}
+{% block title %}My bookings | DriveEasy{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body p-4">
+        <h4 class="mb-3">Find my bookings</h4>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Driving license no.</label>
+            <input type="text" name="license_no" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" class="form-control" placeholder="03001234567" required>
+          </div>
+          <button type="submit" class="btn btn-dark w-100">Show bookings</button>
+        </form>
+      </div>
+    </div>
+
+    {% if bookings is not None %}
+      {% for b in bookings %}
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <h5 class="mb-1">{{ b.car }}</h5>
+            <span class="text-muted">#{{ b.id }}</span>
+          </div>
+          <p class="mb-1">{{ b.start_date }} to {{ b.end_date }}</p>
+          <p class="fw-bold mb-0">Rs {{ b.total_amount|floatformat:0 }}</p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-center text-muted">No bookings yet.</p>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

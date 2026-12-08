@@ -5,12 +5,42 @@ from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Car, Customer, Booking, Payment, PaymentCard
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.db import transaction, IntegrityError
 
 def car_list(request):
-    cars = Car.objects.all()
-    return render(request, 'rental/car_list.html', {'cars': cars})
+    cars = Car.objects.all().order_by('make', 'model')
+
+    selected_brands = request.GET.getlist('brand')
+    price = request.GET.get('price', '')
+    availability = request.GET.get('availability', '')
+
+    if selected_brands:
+        cars = cars.filter(make__in=selected_brands)
+
+    if price:
+        try:
+            low, high = price.split('-')
+            cars = cars.filter(daily_rate__gte=Decimal(low))
+            if high:
+                cars = cars.filter(daily_rate__lt=Decimal(high))
+        except (ValueError, InvalidOperation):
+            pass
+
+    if availability == 'available':
+        cars = cars.filter(status='available')
+
+    brands = Car.objects.values_list('make', flat=True).distinct().order_by('make')
+    active_filters = len(selected_brands) + (1 if price else 0) + (1 if availability else 0)
+
+    return render(request, 'rental/car_list.html', {
+        'cars': cars,
+        'brands': brands,
+        'selected_brands': selected_brands,
+        'price': price,
+        'availability': availability,
+        'active_filters': active_filters,
+    })
 
 def book_car(request, car_id):
     car = get_object_or_404(Car, id=car_id)
@@ -137,3 +167,15 @@ def booking_success(request, booking_id):
     return render(request, 'rental/booking_success.html', {
         'booking': booking, 'payment': payment,
     })
+
+def my_bookings(request):
+    bookings = None
+    if request.method == 'POST':
+        license_no = request.POST.get('license_no', '').strip()
+        phone = re.sub(r'[\s-]', '', request.POST.get('phone', '').strip())
+        customer = Customer.objects.filter(license_no=license_no, phone=phone).first()
+        if customer:
+            bookings = Booking.objects.filter(customer=customer).select_related('car').order_by('-id')
+        else:
+            messages.error(request, 'No customer found with these details.')
+    return render(request, 'rental/my_bookings.html', {'bookings': bookings})

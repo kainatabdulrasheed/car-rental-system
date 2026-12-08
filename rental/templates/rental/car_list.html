@@ -3,7 +3,77 @@
 {% block title %}Cars | DriveEasy{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Our Cars</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="mb-0">Our Cars</h2>
+
+  <form method="get" class="dropdown">
+    <button class="btn btn-outline-dark dropdown-toggle" type="button"
+            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+      Filter
+      {% if active_filters %}<span class="badge bg-dark ms-1">{{ active_filters }}</span>{% endif %}
+    </button>
+
+    <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 270px;">
+
+      <p class="fw-bold mb-1">Brands</p>
+      <p class="text-muted small mb-2">Leave empty to show all brands</p>
+      {% for b in brands %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="brand"
+               value="{{ b }}" id="brand_{{ forloop.counter }}"
+               {% if b in selected_brands %}checked{% endif %}>
+        <label class="form-check-label" for="brand_{{ forloop.counter }}">{{ b }}</label>
+      </div>
+      {% endfor %}
+
+      <hr class="my-2">
+      <p class="fw-bold mb-1">Price per day</p>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="price" id="p_all" value=""
+               {% if not price %}checked{% endif %}>
+        <label class="form-check-label" for="p_all">All</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="price" id="p1" value="0-5000"
+               {% if price == '0-5000' %}checked{% endif %}>
+        <label class="form-check-label" for="p1">Under Rs 5,000</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="price" id="p2" value="5000-8000"
+               {% if price == '5000-8000' %}checked{% endif %}>
+        <label class="form-check-label" for="p2">Rs 5,000 to 8,000</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="price" id="p3" value="8000-12000"
+               {% if price == '8000-12000' %}checked{% endif %}>
+        <label class="form-check-label" for="p3">Rs 8,000 to 12,000</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="price" id="p4" value="12000-"
+               {% if price == '12000-' %}checked{% endif %}>
+        <label class="form-check-label" for="p4">Rs 12,000 and above</label>
+      </div>
+
+      <hr class="my-2">
+      <p class="fw-bold mb-1">Availability</p>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="availability" id="a_all" value=""
+               {% if not availability %}checked{% endif %}>
+        <label class="form-check-label" for="a_all">All</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="availability" id="a_av" value="available"
+               {% if availability == 'available' %}checked{% endif %}>
+        <label class="form-check-label" for="a_av">Available only</label>
+      </div>
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-dark flex-fill">Apply</button>
+        <a href="{% url 'car_list' %}" class="btn btn-outline-dark">Clear</a>
+      </div>
+    </div>
+  </form>
+</div>
 
 <div class="row g-3">
     {% for car in cars %}
@@ -21,7 +91,7 @@
             </div>
             <div class="card-footer bg-transparent border-0">
                 {% if car.status == 'available' %}
-                    <a href="{% url 'book_car' car.id %}" class="btn btn-dark w-100">Book now</a>  
+                    <a href="{% url 'book_car' car.id %}" class="btn btn-dark w-100">Book now</a>
                 {% else %}
                     <button class="btn btn-secondary w-100" disabled>Unavailable</button>
                 {% endif %}
@@ -29,7 +99,7 @@
         </div>
     </div>
     {% empty %}
-    <p>No cars added yet.</p>
+    <p>No cars match your filters.</p>
     {% endfor %}
 </div>
 {% endblock %}
