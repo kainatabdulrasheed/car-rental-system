@@ -104,6 +104,7 @@ def confirm_booking(request):
         return redirect('car_list')
 
     card_number = re.sub(r'\s', '', request.POST.get('card_number', ''))
+    card = None
     if method == 'card' and not re.fullmatch(r'\d{16}', card_number):
         messages.error(request, 'Enter a valid 16-digit card number.')
         return redirect('car_list')
@@ -147,6 +148,7 @@ def confirm_booking(request):
                 booking=booking,
                 amount=booking.total_amount,
                 method=method,
+                card=card,
             )
     except ValueError as e:
         messages.error(request, str(e))
@@ -169,13 +171,67 @@ def booking_success(request, booking_id):
     })
 
 def my_bookings(request):
-    bookings = None
+    customer = None
+
     if request.method == 'POST':
         license_no = request.POST.get('license_no', '').strip()
         phone = re.sub(r'[\s-]', '', request.POST.get('phone', '').strip())
         customer = Customer.objects.filter(license_no=license_no, phone=phone).first()
         if customer:
-            bookings = Booking.objects.filter(customer=customer).select_related('car').order_by('-id')
+            request.session['customer_id'] = customer.id
         else:
+            request.session.pop('customer_id', None)
             messages.error(request, 'No customer found with these details.')
-    return render(request, 'rental/my_bookings.html', {'bookings': bookings})
+    elif request.session.get('customer_id'):
+        customer = Customer.objects.filter(id=request.session['customer_id']).first()
+
+    bookings = None
+    if customer:
+        bookings = Booking.objects.filter(customer=customer).select_related('car').order_by('-id')
+
+    return render(request, 'rental/my_bookings.html', {
+        'bookings': bookings,
+        'today': date.today(),
+    })
+
+def cancel_booking(request, booking_id):
+    if request.method != 'POST':
+        return redirect('my_bookings')
+
+    customer_id = request.session.get('customer_id')
+    if not customer_id:
+        messages.error(request, 'Please look up your bookings first.')
+        return redirect('my_bookings')
+
+    try:
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().get(
+                id=booking_id, customer_id=customer_id
+            )
+            if booking.status != 'active':
+                raise ValueError('This booking is already cancelled.')
+            if booking.start_date <= date.today():
+                raise ValueError('A booking that has already started cannot be cancelled.')
+
+            booking.status = 'cancelled'
+            booking.save(update_fields=['status'])
+
+            car = Car.objects.select_for_update().get(id=booking.car_id)
+            car.status = 'available'
+            car.save(update_fields=['status'])
+
+            for payment in booking.payment_set.select_for_update().filter(status='paid'):
+                payment.status = 'refunded'
+                payment.save(update_fields=['status'])
+                if payment.card_id:
+                    card = PaymentCard.objects.select_for_update().get(id=payment.card_id)
+                    card.balance += payment.amount
+                    card.save(update_fields=['balance'])
+    except Booking.DoesNotExist:
+        messages.error(request, 'Booking not found.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    else:
+        messages.success(request, 'Booking cancelled and payment refunded.')
+
+    return redirect('my_bookings')

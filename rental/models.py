@@ -37,6 +37,11 @@ class Booking(models.Model):
     car = models.ForeignKey(Car, on_delete=models.PROTECT)
     start_date = models.DateField()
     end_date = models.DateField()
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('cancelled', 'Cancelled'),
+    ]
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='active')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
 
     class Meta:
@@ -56,6 +61,12 @@ class Payment(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     method = models.CharField(max_length=15, choices=METHOD_CHOICES)
     paid_at = models.DateTimeField(auto_now_add=True)
+    STATUS_CHOICES = [
+        ('paid', 'Paid'),
+        ('refunded', 'Refunded'),
+    ]
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='paid')
+    card = models.ForeignKey('PaymentCard', null=True, blank=True, on_delete=models.PROTECT)
 
     class Meta:
         constraints = [
