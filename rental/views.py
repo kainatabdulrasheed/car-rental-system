@@ -65,7 +65,23 @@ def book_car(request, car_id):
         if len(license_no) < 5:
             messages.error(request, 'Enter a valid driving license number.')
             return render(request, 'rental/book.html', {'car': car, 'form': request.POST})
+        email_owner = Customer.objects.filter(email__iexact=email).exclude(license_no=license_no).first()         
+        if email_owner:
+            messages.error(
+                request,
+                'This email is already registered with a different driving license. '
+                'Please use that license number, or use a different email.'
+            )
+            return render(request, 'rental/book.html', {'car': car, 'form': request.POST})
 
+        license_owner = Customer.objects.filter(license_no=license_no).first()
+        if license_owner and license_owner.name.strip().lower() != name.lower():
+            messages.error(
+                request,
+                'This driving license is already registered under a different name. '
+                'Please check the name and license number.'
+            )
+            return render(request, 'rental/book.html', {'car': car, 'form': request.POST})
 
         if days <= 0:
             messages.error(request, 'End date must be after start date.')
